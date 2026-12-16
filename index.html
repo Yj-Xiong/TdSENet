@@ -1,254 +1,103 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Td-SENet Speech Enhancement Demo</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    background: #f5f7fa;
-    color: #2c3e50;
-    line-height: 1.6;
-  }
-  .header {
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-    color: #fff;
-    padding: 48px 24px;
-    text-align: center;
-  }
-  .header h1 { font-size: 2.2em; margin-bottom: 8px; }
-  .header p { font-size: 1.1em; opacity: 0.85; max-width: 700px; margin: 0 auto; }
-  .container { max-width: 1100px; margin: 0 auto; padding: 32px 20px; }
-
-  .sample-card {
-    background: #fff;
-    border-radius: 12px;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-    margin-bottom: 28px;
-    padding: 28px 32px;
-  }
-  .sample-title {
-    font-size: 1.3em;
-    font-weight: 700;
-    color: #1a1a2e;
-    margin-bottom: 4px;
-  }
-  .sample-info {
-    font-size: 0.9em;
-    color: #7f8c8d;
-    margin-bottom: 20px;
-  }
-  .audio-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    margin-bottom: 8px;
-  }
-  .audio-item {
-    flex: 1;
-    min-width: 180px;
-    background: #f8fafc;
-    border: 1px solid #e8ecf1;
-    border-radius: 10px;
-    padding: 14px 16px;
-    transition: border-color 0.2s, box-shadow 0.2s;
-  }
-  .audio-item:hover {
-    border-color: #3498db;
-    box-shadow: 0 0 0 3px rgba(52,152,219,0.1);
-  }
-  .audio-item.clean { border-left: 4px solid #27ae60; }
-  .audio-item.noisy { border-left: 4px solid #e74c3c; }
-  .audio-item.model { border-left: 4px solid #3498db; }
-  .audio-item.ours  { border-left: 4px solid #8e44ad; }
-
-  .audio-label {
-    font-size: 0.75em;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 6px;
-  }
-  .audio-item.clean .audio-label { color: #27ae60; }
-  .audio-item.noisy .audio-label { color: #e74c3c; }
-  .audio-item.model .audio-label { color: #3498db; }
-  .audio-item.ours  .audio-label { color: #8e44ad; }
-
-  .audio-name {
-    font-size: 0.85em;
-    font-weight: 500;
-    margin-bottom: 8px;
-    color: #555;
-  }
-  audio {
-    width: 100%;
-    height: 36px;
-    border-radius: 6px;
-  }
-  audio::-webkit-media-controls-panel {
-    background: #eef2f7;
-  }
-  .footer {
-    text-align: center;
-    padding: 32px;
-    color: #95a5a6;
-    font-size: 0.9em;
-    border-top: 1px solid #e8ecf1;
-    margin-top: 24px;
-  }
-  .footer a { color: #3498db; text-decoration: none; }
-  .footer a:hover { text-decoration: underline; }
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
-    margin-bottom: 28px;
-    justify-content: center;
-  }
-  .legend-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.85em;
-    color: #666;
-  }
-  .legend-dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
-  }
-  .legend-dot.clean { background: #27ae60; }
-  .legend-dot.noisy { background: #e74c3c; }
-  .legend-dot.cmgan { background: #3498db; }
-  .legend-dot.primek { background: #f39c12; }
-  .legend-dot.tdsenet { background: #8e44ad; }
-
-  @media (max-width: 640px) {
-    .header h1 { font-size: 1.5em; }
-    .audio-group { flex-direction: column; }
-    .sample-card { padding: 20px 16px; }
-  }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1113">
+  <meta name="description" content="Hear Td-SENet, CMGAN and PrimeK-Net on the same speech in Mandarin, English and Uyghur. Compare aligned waveforms, linear-frequency spectrograms and TF-block ablations.">
+  <title>Td-SENet · Speech enhancement across languages</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="examples.js"></script>
+  <script defer src="app.js"></script>
 </head>
 <body>
-
-<div class="header">
-  <h1>Td-SENet Speech Enhancement Demo</h1>
-  <p>Comparison of speech enhancement results across different models on Mandarin speech samples under low-SNR conditions (-9 dB).</p>
-</div>
-
-<div class="container">
-  <div class="legend">
-    <div class="legend-item"><div class="legend-dot clean"></div> Clean (Reference)</div>
-    <div class="legend-item"><div class="legend-dot noisy"></div> Noisy (-9 dB)</div>
-    <div class="legend-item"><div class="legend-dot cmgan"></div> CMGAN</div>
-    <div class="legend-item"><div class="legend-dot primek"></div> PrimeK-Net</div>
-    <div class="legend-item"><div class="legend-dot tdsenet"></div> Td-SENet (Ours)</div>
-  </div>
-
-  <div class="sample-card">
-    <div class="sample-title">Sample 1: A4_204</div>
-    <div class="sample-info">Mandarin female speech &middot; SNR: -9 dB &middot; THCHS-30 dataset</div>
-    <div class="audio-group">
-      <div class="audio-item clean">
-        <div class="audio-label">Reference</div>
-        <div class="audio-name">Clean Speech</div>
-        <audio controls preload="none"><source src="A4_204/A4_204 clean.wav" type="audio/wav"></audio>
-      </div>
-      <div class="audio-item noisy">
-        <div class="audio-label">Input</div>
-        <div class="audio-name">Noisy (-9 dB)</div>
-        <audio controls preload="none"><source src="A4_204/A4_204_-9dB.wav" type="audio/wav"></audio>
-      </div>
-      <div class="audio-item model">
-        <div class="audio-label">Baseline</div>
-        <div class="audio-name">CMGAN</div>
-        <audio controls preload="none"><source src="A4_204/A4_204 cmgan.wav" type="audio/wav"></audio>
-      </div>
-      <div class="audio-item model">
-        <div class="audio-label">SOTA</div>
-        <div class="audio-name">PrimeK-Net</div>
-        <audio controls preload="none"><source src="A4_204/A4_204 primek.wav" type="audio/wav"></audio>
-      </div>
-      <div class="audio-item ours">
-        <div class="audio-label">Ours</div>
-        <div class="audio-name">Td-SENet</div>
-        <audio controls preload="none"><source src="A4_204/A4_204 tdnet.wav" type="audio/wav"></audio>
-      </div>
+  <header id="top">
+    <div class="wrap head">
+      <a class="brand" href="#top"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Td-SENet</a>
+      <nav aria-label="Main"><a href="#listen">Listen</a><a href="#results">Results</a><a href="#method">Method</a></nav>
+      <a class="github" href="https://github.com/Yj-Xiong/TdSENet" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2.14c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.69 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.3 3.16 1.18a11 11 0 0 1 5.76 0c2.2-1.48 3.16-1.18 3.16-1.18.63 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.42-2.69 5.4-5.26 5.68.42.36.79 1.06.79 2.14v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7Z"/></svg>
+        GitHub <svg class="external" aria-hidden="true" viewBox="0 0 20 20"><path d="M5 15 15 5M5 5h10v10"/></svg>
+      </a>
     </div>
-  </div>
-
-  <div class="sample-card">
-    <div class="sample-title">Sample 2: B7_278</div>
-    <div class="sample-info">Mandarin male speech &middot; SNR: -9 dB &middot; THCHS-30 dataset</div>
-    <div class="audio-group">
-      <div class="audio-item clean">
-        <div class="audio-label">Reference</div>
-        <div class="audio-name">Clean Speech</div>
-        <audio controls preload="none"><source src="B7_278/B7_278 clean.wav" type="audio/wav"></audio>
+  </header>
+  <main>
+    <section class="hero wrap">
+      <canvas id="ribbon" aria-hidden="true"></canvas>
+      <div class="intro">
+        <h1>Speech enhancement<br><em>across languages</em></h1>
+        <p>Listen to how Td-SENet recovers speech in heavy noise.<br class="desktop"> Switch models mid-sentence to compare the same sound.</p>
       </div>
-      <div class="audio-item noisy">
-        <div class="audio-label">Input</div>
-        <div class="audio-name">Noisy (-9 dB)</div>
-        <audio controls preload="none"><source src="B7_278/B7_278_-9dB.wav" type="audio/wav"></audio>
+    </section>
+    <section class="wrap" id="listen" aria-label="Listening room">
+      <div class="modes">
+        <div role="group" aria-label="Experiment">
+          <button data-mode="models" aria-pressed="true">Model comparison</button>
+          <button data-mode="ablation" aria-pressed="false">Module ablation</button>
+        </div>
+        <span class="tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15v-3a9 9 0 0 1 18 0v3M3 14q0-1 1-1h3v8H5q-2 0-2-2ZM21 14q0-1-1-1h-3v8h2q2 0 2-2Z"/></svg>Headphones recommended</span>
       </div>
-      <div class="audio-item model">
-        <div class="audio-label">Baseline</div>
-        <div class="audio-name">CMGAN</div>
-        <audio controls preload="none"><source src="B7_278/B7_278 cmgan.wav" type="audio/wav"></audio>
+      <div class="console">
+        <div class="toolbar">
+          <div class="languages" role="group" aria-label="Test language">
+            <button data-lang="zh" aria-pressed="true">Mandarin</button>
+            <button data-lang="en" aria-pressed="false">English</button>
+            <button data-lang="ug" aria-pressed="false">Uyghur</button>
+          </div>
+          <div class="views" role="group" aria-label="Signal view">
+            <button data-view="wave" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-7v10m4-14v18m4-14v10m4-12v14m4-9v4"/></svg>Waveform</button>
+            <button data-view="spec" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m4 0h2m4 0h4M3 10h1m4 0h6m4 0h2M3 14h5m4 0h3m4 0h2M3 18h3m4 0h4m4 0h3"/></svg>Spectrogram</button>
+          </div>
+        </div>
+        <div class="studio">
+          <aside>
+            <div class="overline" id="dataset"></div>
+            <div id="samples" role="group" aria-label="Test utterances"></div>
+            <p class="hint" id="hint"></p>
+          </aside>
+          <div class="mixer" id="mixer">
+            <div class="columns overline"><span id="method-label">Model</span><span id="axis"></span><span>PESQ ↑</span><span>STOI ↑</span></div>
+            <div id="tracks" role="group" aria-label="Select a track to play"></div>
+            <div class="transport">
+              <button id="play" class="circle" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M7 4.5v15L20 12Z"/></svg></button>
+              <span id="now" class="time">0:00</span>
+              <div class="bar"><span id="spot"></span><input id="seek" type="range" aria-label="Playback position" min="0" max="10" step="0.01" value="0"></div>
+              <span id="end" class="time"></span>
+              <button id="loop" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M21 6H7a4 4 0 0 0-4 4v2M7 22l-4-4 4-4M3 18h14a4 4 0 0 0 4-4v-2"/></svg><span>Loop detail</span></button>
+              <button id="ab" title="Switch between Td-SENet and the last comparison track">A/B</button>
+            </div>
+            <p class="error" role="status" id="error" hidden></p>
+          </div>
+        </div>
       </div>
-      <div class="audio-item model">
-        <div class="audio-label">SOTA</div>
-        <div class="audio-name">PrimeK-Net</div>
-        <audio controls preload="none"><source src="B7_278/B7_278 primek.wav" type="audio/wav"></audio>
+      <div class="help">
+        <span id="description"></span>
+        <details id="notes"><summary>Sample details</summary>
+          <div><p id="selection"></p><p id="focus"></p><p id="weights"></p>
+          <a id="download" download>Download selected WAV ↓</a></div>
+        </details>
       </div>
-      <div class="audio-item ours">
-        <div class="audio-label">Ours</div>
-        <div class="audio-name">Td-SENet</div>
-        <audio controls preload="none"><source src="B7_278/B7_278 tdnet.wav" type="audio/wav"></audio>
+      <noscript>Enable JavaScript to switch between recordings. <a href="audio/zh/D11_842/td_senet.wav">Listen to the Mandarin example.</a></noscript>
+    </section>
+    <section id="results" class="wrap research">
+      <h2>Test-set results</h2>
+      <p>Mean gains from using LocConformer in place of the standard TF-Conformer in Td-SENet. Each model was trained and tested in the same language.</p>
+      <div class="results">
+        <div><h3>Mandarin</h3><p>THCHS+DNS · 2,495 utterances</p><b>+0.25</b> PESQ <b>+1.69</b> STOI pp</div>
+        <div><h3>English</h3><p>DNS-30h · 1,440 utterances</p><b>+0.28</b> PESQ <b>+1.91</b> STOI pp</div>
+        <div><h3>Uyghur</h3><p>THUYG+DNS · 1,468 utterances</p><b>+0.13</b> PESQ <b>+1.91</b> STOI pp</div>
       </div>
-    </div>
-  </div>
-
-  <div class="sample-card">
-    <div class="sample-title">Sample 3: C3_628</div>
-    <div class="sample-info">Mandarin speech &middot; SNR: -9 dB &middot; THCHS-30 dataset</div>
-    <div class="audio-group">
-      <div class="audio-item clean">
-        <div class="audio-label">Reference</div>
-        <div class="audio-name">Clean Speech</div>
-        <audio controls preload="none"><source src="C3_628/C23_628 clean.wav" type="audio/wav"></audio>
+      <p class="small">STOI gains are in percentage points. The player shows scores for individual recordings.</p>
+    </section>
+    <section id="method" class="wrap research">
+      <h2>How Td-SENet works</h2>
+      <div class="methods">
+        <div><h3>LocConformer</h3><p>Convolutions track short patterns in time and frequency. Attention connects those patterns across the utterance.</p></div>
+        <div><h3>High-frequency channel block</h3><p>The network refines the upper half of the encoded spectrum separately to preserve faint high-frequency speech details.</p></div>
+        <div><h3>Three decoders</h3><p>Separate decoders estimate magnitude and phase. A third predicts a complex residual to correct their combined estimate.</p></div>
       </div>
-      <div class="audio-item noisy">
-        <div class="audio-label">Input</div>
-        <div class="audio-name">Noisy (-9 dB)</div>
-        <audio controls preload="none"><source src="C3_628/C23_628_-9dB.wav" type="audio/wav"></audio>
-      </div>
-      <div class="audio-item model">
-        <div class="audio-label">Baseline</div>
-        <div class="audio-name">CMGAN</div>
-        <audio controls preload="none"><source src="C3_628/C23_628 cmgan.wav" type="audio/wav"></audio>
-      </div>
-      <div class="audio-item model">
-        <div class="audio-label">SOTA</div>
-        <div class="audio-name">PrimeK-Net</div>
-        <audio controls preload="none"><source src="C3_628/C23_628 primek.wav" type="audio/wav"></audio>
-      </div>
-      <div class="audio-item ours">
-        <div class="audio-label">Ours</div>
-        <div class="audio-name">Td-SENet</div>
-        <audio controls preload="none"><source src="C3_628/C23_628 tdnet.wav" type="audio/wav"></audio>
-      </div>
-    </div>
-  </div>
-
-</div>
-
-<div class="footer">
-  <p>Td-SENet: Triple-decoder Speech Enhancement Network &mdash; <a href="https://github.com/Yj-Xiong/TdSENet">GitHub Repository</a></p>
-</div>
-
+    </section>
+  </main>
+  <footer class="wrap"><span>Td-SENet</span><a href="https://github.com/Yj-Xiong/TdSENet">Code and checkpoints</a><a href="#top">Back to top ↑</a></footer>
 </body>
 </html>
