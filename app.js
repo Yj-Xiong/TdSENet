@@ -328,6 +328,7 @@ function setSample(item) {
     : ablation ? "Only the time–frequency block changes between systems." : "Loop detail repeats a short passage for closer comparison.";
   $("method-label").textContent = crossing ? "System" : ablation ? "TF block" : "Model";
   $("tracks").innerHTML = clip.order.map((k,i) => {
+    const hero = featuredArm(clip);
     const m = clip.metrics[k];
     const name = labels[k];
     return '<button class="track '+(k===hero?"ours":"")+'" data-track="'+k+'">'+
