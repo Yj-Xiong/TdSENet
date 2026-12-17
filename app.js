@@ -51,29 +51,29 @@ function drawRibbon() {
   canvas.height = h * ratio;
   const ctx = canvas.getContext("2d");
   ctx.scale(ratio,ratio);
-  const glow = ctx.createRadialGradient(w*.57,h*.45,0,w*.57,h*.45,w*.42);
-  glow.addColorStop(0,"#1a705c38");
-  glow.addColorStop(1,"#0a111300");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0,0,w,h);
-  const ink = ctx.createLinearGradient(0,h*.8,w,h*.15);
-  ["#276566","#58ceb4","#a3ffd0","#58c7b5","#3b767f"].forEach((c,i) => ink.addColorStop(i/4,c));
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = .9;
-  // A family of phase-shifted contours forms the header illustration.
-  for (let line=0; line<84; line++) {
-    const t = line/83;
-    ctx.globalAlpha = .22 + .52 * Math.pow(Math.cos(t * 3.14),2);
-    ctx.beginPath();
-    for (let i=0;i<=480;i++) {
-      const x = i/480;
-      const envelope = Math.pow(Math.sin(x*Math.PI),1.7);
-      const main = .24*Math.sin(11*x + 2.55*t + .6);
-      const detail = .115*Math.cos(20*x - t*3.6) + .048*Math.sin(29*x + t*3.1);
-      const y = .51 + envelope*(main+detail+(t-.5)*.34) + .04*Math.sin(8*x+t*3);
-      ctx.lineTo(x*w,y*h);
+  // Two interleaved line families trace the contours of the header illustration.
+  for (const [phase, color, slope] of [[0, "#235cef", 1], [1.13, "#ed354d", -1]]) {
+    const ink = ctx.createLinearGradient(0, 0, w, 0);
+    ink.addColorStop(0, color+"36");
+    ink.addColorStop(.5, color);
+    ink.addColorStop(1, color+"80");
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = .95;
+    for (let line = 0; line < 49; line++) {
+      const t = line / 48;
+      ctx.globalAlpha = .21 + .47 * Math.pow(Math.cos(t * Math.PI), 2);
+      ctx.beginPath();
+      for (let i = 0; i <= 450; i++) {
+        const x = i / 450;
+        const envelope = Math.pow(Math.sin(x * Math.PI), 1.6);
+        const wave = Math.sin(11.6 * x + 2.4 * t + phase);
+        const harmonic = Math.cos(20 * x - 2.5 * t + phase);
+        const y = .51 + envelope * (.215 * wave + .104 * harmonic + .32 * (t - .5) * slope)
+                + .036 * Math.sin(9 * x + 2 * t + phase);
+        ctx.lineTo(x * w, y * h);
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
   }
 }
 
@@ -88,7 +88,8 @@ function drawWaves() {
     canvas.height = h*ratio;
     const ctx = canvas.getContext("2d");
     ctx.scale(ratio,ratio);
-    ctx.fillStyle = key === "td_senet" ? "#86efbe" : key === active ? "#baf9dc" : "#839da4";
+    const colors = {noisy: "#e4495b", td_senet: "#205cf2", clean: "#657fa9"};
+    ctx.fillStyle = colors[key] || (key === active ? "#335abc" : "#6980a8");
     const num = Math.max(1,Math.floor(w/2.5));
     for (let i=0;i<num;i++) {
       const lo = Math.floor(i*peaks.length/num);
@@ -104,12 +105,12 @@ function updateView() {
   mark("[data-view]","view",view);
   $("mixer").classList.toggle("spec",view === "spec");
   $("axis").innerHTML = view === "spec"
-    ? "<span>8–0 kHz</span><span>"+clip.duration_seconds.toFixed(1)+" s</span>"
+    ? "<span>0–8 kHz</span><span>"+clip.duration_seconds.toFixed(1)+" s</span>"
     : "<span>0 s</span><span>"+clip.duration_seconds.toFixed(1)+" s</span>";
   $("description").textContent = view === "spec"
     ? "Linear frequency, 0 kHz at the bottom and 8 kHz at the top. All five tracks share a 72 dB scale."
     : "Select a row to listen. Switch tracks at the same position, or press A to compare with Td-SENet.";
-  if (view === "spec") $("tracks").style.setProperty("--spec",'url("'+clip.spectrum+'")');
+  if (view === "spec") $("tracks").style.setProperty("--spec",'url("'+clip.spectrum+'?v=dns112")');
   drawWaves();
 }
 
@@ -304,7 +305,7 @@ function setSample(item) {
   labels.td_senet = ablation ? "LocConformer" : "Td-SENet";
   $("selection").textContent = ablation
     ? "These examples compare three time–frequency blocks in Td-SENet. LocConformer is the block used in the full model. The clips were selected for a large PESQ gain over TF-Conformer."
-    : "These three examples per language were selected from 348 low-SNR candidates for higher PESQ and STOI than both baselines. Each system uses a checkpoint trained on the test language.";
+    : "These examples were selected for higher PESQ and STOI than both baselines. Each system was trained on the test language.";
   $("weights").textContent = clip.order.slice(1,4).map(key => labels[key]+" · "+
     (ablation ? "SHA-256 "+clip.checkpoints[key].slice(0,12) : languages[language].weights[key])).join("   /   ");
   $("hint").textContent = ablation ? "Only the time–frequency block changes between systems." : "Loop detail repeats a short passage for closer comparison.";
