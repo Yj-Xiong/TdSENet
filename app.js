@@ -13,6 +13,7 @@ const pauseIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4.5
 const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 let language = "zh";
 let mode = "models";
+let pairIndex = 0;
 let view = "wave";
 let clip;
 let active = "td_senet";
@@ -287,6 +288,15 @@ function compare() {
   selectTrack(active === "td_senet" ? alternate : "td_senet",true);
 }
 
+function crosslingualScenarios() {
+  return window.listeningExamples.crosslingual?.scenarios ?? [];
+}
+
+function activeScenario() {
+  const list = crosslingualScenarios();
+  return list[pairIndex] ?? list[0];
+}
+
 function featuredArm(item) {
   return item.order.indexOf("td_senet") >= 0 ? "td_senet" : "mp_senet_loc";
 }
@@ -346,28 +356,57 @@ function setSample(item) {
 
 function changeGroup() {
   const group = languages[language];
-  const choices = mode === "models" ? group.models
-    : mode === "ablation" ? [group.ablation]
-    : (window.listeningExamples.crosslingual?.scenarios ?? []).flatMap(s => s.clips);
-  mark("[data-mode]","mode",mode);
+  const crossing = mode === "crosslingual";
+  const scenarios = crosslingualScenarios();
+
+  mark("[data-mode]", "mode", mode);
   const storyboard = $("cxlPanel");
-  if (storyboard) storyboard.hidden = mode !== "crosslingual";
-  mark("[data-lang]","lang",language);
-  $("dataset").textContent = mode === "crosslingual"
-    ? "Cross-lingual · MP-SENet" : group.dataset;
+  if (storyboard) storyboard.hidden = !crossing;
+
+  // The language tabs belong to the monolingual studies; the cross-lingual
+  // study chooses a training/testing pair instead.
+  $("langBar").hidden = crossing;
+  $("groupsWrap").hidden = !crossing;
+
+  let choices;
+  if (crossing) {
+    if (pairIndex >= scenarios.length) pairIndex = 0;
+    const scene = activeScenario();
+    $("groups").innerHTML = scenarios.map((s, i) =>
+      '<button class="grp" data-group="' + i + '" aria-pressed="' +
+      (i === pairIndex) + '"><span class="dot"></span>' + s.trainer_label +
+      '<span class="sep">&rarr;</span>' + s.tester_label + '</button>').join("");
+    $("dataset").textContent = scene.trainset + " \u2192 " + scene.testset;
+    choices = scene.clips;
+  } else {
+    mark("[data-lang]", "lang", language);
+    $("dataset").textContent = group.dataset;
+    choices = mode === "models" ? group.models : [group.ablation];
+  }
+
   $("samples").innerHTML = choices.map(item =>
-    '<button class="sample" data-id="'+item.id+'"><span><strong>'+item.id+'</strong><small>'+
-    snr(item)+' · '+item.duration_seconds.toFixed(1)+' s</small></span>'+arrow+'</button>').join("");
+    '<button class="sample" data-id="' + item.id + '"><span><strong>' + item.id +
+    '</strong><small>' + snr(item) + ' \u00b7 ' + item.duration_seconds.toFixed(1) +
+    ' s</small></span>' + arrow + '</button>').join("");
   if (choices.length === 1) $("samples").firstElementChild.disabled = true;
+
   const selected = choices.find(c => c === clip) || choices[0];
   setSample(selected);
-  mark(".sample","id",selected.id);
+  mark(".sample", "id", selected.id);
 }
 
 document.querySelectorAll("[data-mode]").forEach(button => button.onclick = () => {
   if (button.dataset.mode !== mode) {
     mode = button.dataset.mode;
-    changeGroup();
+    $("groups").onclick = event => {
+  const button = event.target.closest(".grp");
+  if (!button) return;
+  const next = Number(button.dataset.group);
+  if (next === pairIndex) return;
+  pairIndex = next;
+  changeGroup();
+};
+changeGroup();
   }
 });
 document.querySelectorAll("[data-lang]").forEach(button => button.onclick = () => {

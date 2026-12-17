@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Hear Td-SENet, CMGAN and PrimeK-Net on the same speech in Mandarin, English and Uyghur. Compare aligned waveforms, linear-frequency spectrograms and TF-block ablations.">
   <title>Td-SENet · Speech enhancement across languages</title>
-  <link rel="stylesheet" href="style.css?v=vb2">
-  <script defer src="examples.js?v=vb2"></script>
-  <script defer src="app.js?v=vb2"></script>
+  <link rel="stylesheet" href="style.css?v=vb3">
+  <script defer src="examples.js?v=vb3"></script>
+  <script defer src="app.js?v=vb3"></script>
 </head>
 <body>
   <header id="top">
@@ -40,7 +40,7 @@
       </div>
       <div class="console">
         <div class="toolbar">
-          <div class="languages" role="group" aria-label="Test language">
+          <div class="languages" id="langBar" role="group" aria-label="Test language">
             <button data-lang="zh" aria-pressed="true">Mandarin</button>
             <button data-lang="en" aria-pressed="false">English</button>
             <button data-lang="ug" aria-pressed="false">Uyghur</button>
@@ -53,6 +53,10 @@
         <div class="studio">
           <aside>
             <div class="overline" id="dataset"></div>
+            <div id="groupsWrap" hidden>
+              <div class="overline" id="groupsLabel">Language pair</div>
+              <div id="groups" role="group" aria-labelledby="groupsLabel"></div>
+            </div>
             <div id="samples" role="group" aria-label="Test utterances"></div>
             <p class="hint" id="hint"></p>
           </aside>
@@ -82,14 +86,14 @@
 
       <section id="cxlPanel" class="research" hidden>
         <h2>Cross-lingual MP-SENet</h2>
-        <p>A companion study fits the LocConformer block into MP-SENet and moves it between Mandarin and Uyghur. Corpus averages are quoted from Table 9 of the manuscript; the player reports per-recording values for the excerpts heard above.</p>
+        <p>A companion study grafts the LocConformer block into MP-SENet and crosses it over two languages, giving four training&#8211;testing combinations. Pick a pair in the player to hear both directions of the crossover. Figures are corpus means from Table 9 of the manuscript.</p>
         <div class="results cxl-grid">
-          <div><h3>Uyghur → Uyghur</h3><p>THUYG+DNS · matched</p><dl><dt>WB-PESQ</dt><dd>1.4 &#8594; <b>2.67</b></dd><dt>STOI</dt><dd>73.31&#37; &#8594; <b>87.25&#37;</b></dd></dl></div>
-          <div><h3>Uyghur → Mandarin</h3><p>THUYG+DNS · transferred</p><dl><dt>WB-PESQ</dt><dd>1.38 &#8594; <b>2.38</b></dd><dt>STOI</dt><dd>73.05&#37; &#8594; <b>84.89&#37;</b></dd></dl></div>
-          <div><h3>Mandarin → Uyghur</h3><p>THCHS+DNS · transferred</p><dl><dt>WB-PESQ</dt><dd>1.39 &#8594; <b>2.73</b></dd><dt>STOI</dt><dd>73.11&#37; &#8594; <b>88.03&#37;</b></dd></dl></div>
-          <div><h3>Mandarin → Mandarin</h3><p>THCHS+DNS · matched</p><dl><dt>WB-PESQ</dt><dd>1.76 &#8594; <b>3.19</b></dd><dt>STOI</dt><dd>81.42&#37; &#8594; <b>91.06&#37;</b></dd></dl></div>
+          <div><h3>Mandarin &#8594; Mandarin</h3><p>THCHS+DNS &#8594; THCHS+DNS &#183; Same language</p><dl><dt>WB-PESQ</dt><dd>1.76&nbsp;&#8594;&nbsp;<b>3.19</b></dd><dt>STOI</dt><dd>81.42&#37;&nbsp;&#8594;&nbsp;<b>91.06&#37;</b></dd></dl></div>
+          <div><h3>Mandarin &#8594; Uyghur</h3><p>THCHS+DNS &#8594; THUYG+DNS &#183; Transferred</p><dl><dt>WB-PESQ</dt><dd>1.39&nbsp;&#8594;&nbsp;<b>2.73</b></dd><dt>STOI</dt><dd>73.11&#37;&nbsp;&#8594;&nbsp;<b>88.03&#37;</b></dd></dl></div>
+          <div><h3>Uyghur &#8594; Uyghur</h3><p>THUYG+DNS &#8594; THUYG+DNS &#183; Same language</p><dl><dt>WB-PESQ</dt><dd>1.4&nbsp;&#8594;&nbsp;<b>2.67</b></dd><dt>STOI</dt><dd>73.31&#37;&nbsp;&#8594;&nbsp;<b>87.25&#37;</b></dd></dl></div>
+          <div><h3>Uyghur &#8594; Mandarin</h3><p>THUYG+DNS &#8594; THCHS+DNS &#183; Transferred</p><dl><dt>WB-PESQ</dt><dd>1.38&nbsp;&#8594;&nbsp;<b>2.38</b></dd><dt>STOI</dt><dd>73.05&#37;&nbsp;&#8594;&nbsp;<b>84.89&#37;</b></dd></dl></div>
         </div>
-        <p class="small">Each figure compares vanilla MP-SENet with MP-SENet augmented by LocConformer. Matched rows train and test on one language; transferred rows carry the model into the other.</p>
+        <p class="small">Each cell contrasts vanilla MP-SENet with MP-SENet plus LocConformer. Diagonal cells train and test on one language; off-diagonal cells carry the model to the other.</p>
       </section>
       <noscript>Enable JavaScript to switch between recordings. <a href="audio/zh/D11_842/td_senet.wav">Listen to the Mandarin example.</a></noscript>
     </section>
