@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const languages = window.listeningExamples.languages;
 const labels = {
   noisy: "Noisy input", clean: "Clean reference", cmgan: "CMGAN",
-  primek: "PrimeK-Net", td_senet: "Td-SENet",
+  primek: "PrimeK-Net", mp_senet: "MP-SENet", td_senet: "Td-SENet",
   tf_conformer: "TF-Conformer", tf_locoformer: "TF-Locoformer"
 };
 const playIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L20 12Z"/></svg>';
@@ -108,9 +108,12 @@ function updateView() {
     ? "<span>0–8 kHz</span><span>"+clip.duration_seconds.toFixed(1)+" s</span>"
     : "<span>0 s</span><span>"+clip.duration_seconds.toFixed(1)+" s</span>";
   $("description").textContent = view === "spec"
-    ? "Linear frequency, 0 kHz at the bottom and 8 kHz at the top. All five tracks share a 72 dB scale."
+    ? "Linear frequency, 0 kHz at the bottom and 8 kHz at the top. Every track shares one dB scale."
     : "Select a row to listen. Switch tracks at the same position, or press A to compare with Td-SENet.";
-  if (view === "spec") $("tracks").style.setProperty("--spec",'url("'+clip.spectrum+'?v=dns112")');
+  if (view === "spec") {
+    $("tracks").style.setProperty("--spec",'url("'+clip.spectrum+'?v=dns112")');
+    $("tracks").style.setProperty("--specRows",(clip.order.length*100)+'%');
+  }
   drawWaves();
 }
 
@@ -290,7 +293,8 @@ function setSample(item) {
   clip = item;
   buffers = new Map();
   active = "td_senet";
-  alternate = clip.order.slice(1,3).sort((a,b)=>clip.metrics[b].pesq-clip.metrics[a].pesq)[0];
+  const rivals = clip.order.filter(k => k!=="noisy" && k!=="clean" && k!=="td_senet");
+  alternate = rivals.sort((a,b)=>clip.metrics[b].pesq-clip.metrics[a].pesq)[0];
   position = 0;
   looping = false;
   $("error").hidden = true;
@@ -306,7 +310,7 @@ function setSample(item) {
   $("selection").textContent = ablation
     ? "These examples compare three time–frequency blocks in Td-SENet. LocConformer is the block used in the full model. The clips were selected for a large PESQ gain over TF-Conformer."
     : "These examples were selected for higher PESQ and STOI than both baselines. Each system was trained on the test language.";
-  $("weights").textContent = clip.order.slice(1,4).map(key => labels[key]+" · "+
+  $("weights").textContent = clip.order.filter(key => key!=="noisy" && key!=="clean").map(key => labels[key]+" · "+
     (ablation ? "SHA-256 "+clip.checkpoints[key].slice(0,12) : languages[language].weights[key])).join("   /   ");
   $("hint").textContent = ablation ? "Only the time–frequency block changes between systems." : "Loop detail repeats a short passage for closer comparison.";
   $("method-label").textContent = ablation ? "TF block" : "Model";

@@ -84,7 +84,7 @@ aside{padding:24px 17px;border-right:1px solid var(--line);display:flex;flex-dir
 .signal canvas{width:100%;height:100%;display:block}
 .signal:after{content:"";position:absolute;top:0;bottom:0;left:var(--progress,0%);width:1px;background:#e93950;opacity:var(--visible,0)}
 .spec .track{min-height:85px}
-.spec .signal{height:76px;background-size:100% 500%;background-repeat:no-repeat;background-position:0 var(--slice);background-image:var(--spec)}
+.spec .signal{height:76px;background-size:100% var(--specRows,500%);background-repeat:no-repeat;background-position:0 var(--slice);background-image:var(--spec)}
 .spec canvas{display:none}
 .transport{gap:14px;margin:16px 0 0;padding:17px 3px 19px;border-top:1px solid var(--line)}
 .transport button{justify-content:center;flex:none;gap:7px;font-size:12px;font-weight:550;border:1px solid #d1dcef;border-radius:8px;padding:8px 12px;height:36px}
