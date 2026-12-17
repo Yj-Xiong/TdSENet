@@ -179,3 +179,14 @@ footer span{margin-right:auto;font-size:17px;font-weight:650;color:var(--ink)}
  .spec #axis span:first-child{display:block}.spec #axis span:last-child{display:none}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+.cxl-grid{grid-template-columns:repeat(4,1fr)}
+.cxl-grid dl{margin:12px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline}
+.cxl-grid dt{font:11px var(--mono);letter-spacing:.04em;color:var(--muted);text-transform:uppercase}
+.cxl-grid dd{margin:0;font:14px var(--mono);color:#31456b}
+.cxl-grid dd b{color:var(--blue);font-weight:650}
+@media (max-width:900px){
+  .cxl-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:560px){
+  .cxl-grid{grid-template-columns:1fr}
+}

@@ -4,7 +4,8 @@ const $ = id => document.getElementById(id);
 const languages = window.listeningExamples.languages;
 const labels = {
   noisy: "Noisy input", clean: "Clean reference", cmgan: "CMGAN",
-  primek: "PrimeK-Net", mp_senet: "MP-SENet", td_senet: "Td-SENet",
+  primek: "PrimeK-Net", mp_senet: "MP-SENet", mp_senet_loc: "MP-SENet + LocConformer",
+  td_senet: "Td-SENet",
   tf_conformer: "TF-Conformer", tf_locoformer: "TF-Locoformer"
 };
 const playIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L20 12Z"/></svg>';
@@ -122,7 +123,8 @@ function renderState() {
   $("play").setAttribute("aria-label",playing ? "Pause" : "Play");
   $("loop").setAttribute("aria-pressed",String(looping));
   $("mixer").classList.toggle("looping",looping);
-  const target = active === "td_senet" ? alternate : "td_senet";
+  const pivot = featuredArm(clip);
+  const target = active === pivot ? alternate : pivot;
   $("ab").title = "Switch to " + labels[target] + " (A)";
   $("ab").setAttribute("aria-label","A/B · " + $("ab").title);
   mark(".track","track",active);
@@ -265,7 +267,7 @@ function selectTrack(key, start) {
   const resume = playing || start;
   halt();
   active = key;
-  if (key !== "td_senet") alternate = key;
+  if (key !== featuredArm(clip)) alternate = key;
   $("error").hidden = true;
   if (resume) play();
   else renderState();
@@ -285,6 +287,10 @@ function compare() {
   selectTrack(active === "td_senet" ? alternate : "td_senet",true);
 }
 
+function featuredArm(item) {
+  return item.order.indexOf("td_senet") >= 0 ? "td_senet" : "mp_senet_loc";
+}
+
 function setSample(item) {
   if (clip === item) return;
   const resume = playing;
@@ -292,8 +298,9 @@ function setSample(item) {
   generation++;
   clip = item;
   buffers = new Map();
-  active = "td_senet";
-  const rivals = clip.order.filter(k => k!=="noisy" && k!=="clean" && k!=="td_senet");
+  active = featuredArm(clip);
+  const star = featuredArm(clip);
+  const rivals = clip.order.filter(k => k!=="noisy" && k!=="clean" && k!==star);
   alternate = rivals.sort((a,b)=>clip.metrics[b].pesq-clip.metrics[a].pesq)[0];
   position = 0;
   looping = false;
@@ -306,20 +313,26 @@ function setSample(item) {
   $("loop").title = "Repeat "+a.toFixed(2)+"–"+b.toFixed(2)+" s";
   $("focus").textContent = "Loop detail repeats "+a.toFixed(2)+"–"+b.toFixed(2)+" s, a speech segment selected by comparing waveform errors against the clean reference.";
   const ablation = mode === "ablation";
+  const crossing = mode === "crosslingual";
   labels.td_senet = ablation ? "LocConformer" : "Td-SENet";
-  $("selection").textContent = ablation
+  $("selection").textContent = crossing
+    ? "Paired excerpts from the cross-lingual study. Vanilla MP-SENet is contrasted with the same backbone hosting the LocConformer block."
+    : ablation
     ? "These examples compare three time–frequency blocks in Td-SENet. LocConformer is the block used in the full model. The clips were selected for a large PESQ gain over TF-Conformer."
     : "These examples were selected for higher PESQ and STOI than both baselines. Each system was trained on the test language.";
   $("weights").textContent = clip.order.filter(key => key!=="noisy" && key!=="clean").map(key => labels[key]+" · "+
-    (ablation ? "SHA-256 "+clip.checkpoints[key].slice(0,12) : languages[language].weights[key])).join("   /   ");
-  $("hint").textContent = ablation ? "Only the time–frequency block changes between systems." : "Loop detail repeats a short passage for closer comparison.";
-  $("method-label").textContent = ablation ? "TF block" : "Model";
+    (ablation ? "SHA-256 "+clip.checkpoints[key].slice(0,12)
+     : crossing ? clip.checkpoints[key].split("/").slice(-2).join("/")
+     : languages[language].weights[key])).join("   /   ");
+  $("hint").textContent = crossing ? "Train and test languages differ; watch how much survives the transfer."
+    : ablation ? "Only the time–frequency block changes between systems." : "Loop detail repeats a short passage for closer comparison.";
+  $("method-label").textContent = crossing ? "System" : ablation ? "TF block" : "Model";
   $("tracks").innerHTML = clip.order.map((k,i) => {
     const m = clip.metrics[k];
     const name = labels[k];
-    return '<button class="track '+(k==="td_senet"?"ours":"")+'" data-track="'+k+'">'+
+    return '<button class="track '+(k===hero?"ours":"")+'" data-track="'+k+'">'+
       '<span class="track-label"><span class="indicator"></span>'+name+'</span>'+
-      '<span class="signal" style="--slice:'+i*25+'%"><canvas aria-hidden="true"></canvas></span>'+
+      '<span class="signal" style="--slice:'+(i*100/(clip.order.length-1)).toFixed(4)+'%"><canvas aria-hidden="true"></canvas></span>'+
       '<span class="metric">'+(m?m.pesq.toFixed(2):"—")+'</span>'+
       '<span class="metric">'+(m?(100*m.stoi).toFixed(2)+"%":"—")+'</span></button>';
   }).join("");
@@ -332,10 +345,15 @@ function setSample(item) {
 
 function changeGroup() {
   const group = languages[language];
-  const choices = mode === "models" ? group.models : [group.ablation];
+  const choices = mode === "models" ? group.models
+    : mode === "ablation" ? [group.ablation]
+    : (window.listeningExamples.crosslingual?.scenarios ?? []).flatMap(s => s.clips);
   mark("[data-mode]","mode",mode);
+  const storyboard = $("cxlPanel");
+  if (storyboard) storyboard.hidden = mode !== "crosslingual";
   mark("[data-lang]","lang",language);
-  $("dataset").textContent = group.dataset;
+  $("dataset").textContent = mode === "crosslingual"
+    ? "Cross-lingual · MP-SENet" : group.dataset;
   $("samples").innerHTML = choices.map(item =>
     '<button class="sample" data-id="'+item.id+'"><span><strong>'+item.id+'</strong><small>'+
     snr(item)+' · '+item.duration_seconds.toFixed(1)+' s</small></span>'+arrow+'</button>').join("");
@@ -363,7 +381,12 @@ document.querySelectorAll("[data-view]").forEach(button => button.onclick = () =
 });
 $("samples").onclick = event => {
   const button = event.target.closest(".sample");
-  if (button && mode === "models") setSample(languages[language].models.find(x=>x.id===button.dataset.id));
+  if (!button) return;
+  const bag = mode === "models" ? languages[language].models
+    : mode === "ablation" ? [languages[language].ablation]
+    : (window.listeningExamples.crosslingual?.scenarios ?? []).flatMap(s => s.clips);
+  const hit = bag.find(x => x.id === button.dataset.id);
+  if (hit) setSample(hit);
 };
 $("tracks").onclick = event => {
   const row = event.target.closest(".track");
